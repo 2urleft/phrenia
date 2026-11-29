@@ -1,10 +1,11 @@
-/* Design tokens taken from the mockup. Text is never smaller than 12px; targets at least 24px. */
+/* Design tokens and base styles, taken from the mockup canvas. Text is never smaller than 12px; targets at least 24px. */
 :root {
   --font: "JetBrains Mono", ui-monospace, Menlo, Consolas, monospace;
   --ink: #1b1b24;
   --dim: #6a6a78;
   --line: #e6e6ee;
   --line-strong: #d9d9e4;
+  --field-line: #c9c9d6;
   --surface: #fcfcff;
   --bg-top: #fafafe;
   --bg-bottom: #f6f6fb;
@@ -24,17 +25,63 @@ body {
   font-size: 13px;
   line-height: 1.5;
   color: var(--ink);
-  background: linear-gradient(180deg, var(--bg-top), var(--bg-bottom));
+  background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%) fixed;
   min-height: 100vh;
 }
+.page { max-width: 1280px; margin: 0 auto; padding: 28px 48px 48px; }
+.dim { color: var(--dim); }
+.small { font-size: 12px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.skip { position: absolute; left: -999px; }
+.skip:focus { left: 8px; top: 8px; background: #fff; padding: 4px 8px; z-index: 5; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+
+/* buttons: light grey by default, dark only for a selected choice (as in the mockup) */
 button { font: inherit; font-size: 12px; min-height: 24px; padding: 2px 10px; border: 0; border-radius: 4px; background: var(--btn); color: #3a3a48; cursor: pointer; }
 button:hover { background: var(--btn-hover); }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-.dim { color: var(--dim); }
-.nav { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; padding: 28px 48px 0; }
+button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+button:disabled { cursor: not-allowed; }
+button.wide { width: 100%; min-height: 36px; font-size: 13px; }
+button.lnk { background: none; color: var(--dim); text-decoration: underline; padding: 0; }
+
+/* navigation */
+.nav { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
 .nav a { color: var(--dim); text-decoration: none; padding: 2px 0; }
 .nav a:hover { color: var(--ink); }
 .nav a[aria-current="page"] { color: var(--ink); border-bottom: 1px solid var(--ink); }
-.main { padding: 30px 48px 48px; }
-.skip { position: absolute; left: -999px; }
-.skip:focus { left: 8px; top: 8px; background: #fff; padding: 4px 8px; }
+.nav .brand { font-weight: 500; }
+.main { margin-top: 30px; }
+
+/* forms */
+input, textarea, select { font: inherit; font-size: 13px; padding: 9px 12px; border: 1px solid var(--field-line); border-radius: 6px; background: #fff; color: var(--ink); }
+input[readonly], textarea[readonly] { background: #f1f1f7; }
+.field { display: flex; flex-direction: column; gap: 4px; margin: 0 0 14px; }
+.field label, .lbl { font-size: 12px; color: var(--dim); }
+.field input, .quick input { width: 100%; }
+.err { color: var(--warn); margin: 8px 0; }
+.ok { color: var(--ok); margin: 8px 0; min-height: 1.5em; }
+
+/* boxes and rows */
+.box { border: 1px solid var(--line-strong); border-radius: 8px; background: var(--surface); padding: 4px 20px; }
+.box.pad { padding: 18px 20px; }
+.h { color: var(--dim); margin: 36px 0 10px; }
+.h:first-child { margin-top: 0; }
+.sr { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 24px; align-items: center; padding: 14px 0; border-bottom: 1px solid var(--line); }
+.sr:last-child { border-bottom: 0; }
+.sr .d { color: var(--dim); font-size: 12px; line-height: 1.6; margin-top: 2px; }
+.sr form { display: flex; gap: 8px; align-items: center; }
+.sr form.quick { display: block; }
+.block { display: block; }
+
+/* sign-in */
+.auth { max-width: 360px; margin: 56px auto 0; }
+.auth .title { font-size: 13px; font-weight: 500; margin: 14px 0; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: 12px; margin: 16px 0; }
+.or i { flex: 1; height: 1px; background: var(--line); }
+
+/* settings layout */
+.settings { display: grid; grid-template-columns: 190px minmax(0, 760px); gap: 64px; align-items: start; }
+.index { position: sticky; top: 20px; display: flex; flex-direction: column; gap: 4px; }
+.index a { color: var(--dim); text-decoration: none; padding: 5px 0; }
+.index a:hover { color: var(--ink); }
+@media (max-width: 800px) { .settings { grid-template-columns: 1fr; gap: 24px; } .index { position: static; flex-direction: row; flex-wrap: wrap; gap: 16px; } .page { padding: 20px 20px 40px; } }

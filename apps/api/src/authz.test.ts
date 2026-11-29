@@ -1,0 +1,20 @@
+import { describe, expect, it } from "vitest";
+import { can } from "./authz";
+
+describe("can", () => {
+  it("lets every role read, and only owners create and archive", () => {
+    for (const r of ["owner", "editor", "viewer"] as const) expect(can(r, "project:read")).toBe(true);
+    expect(can("owner", "project:create")).toBe(true);
+    expect(can("editor", "project:create")).toBe(false);
+    expect(can("owner", "project:archive")).toBe(true);
+    expect(can("editor", "project:archive")).toBe(false);
+  });
+  it("lets editors but not viewers update", () => {
+    expect(can("editor", "project:update")).toBe(true);
+    expect(can("viewer", "project:update")).toBe(false);
+  });
+  it("denies people with no role", () => {
+    expect(can(null, "project:read")).toBe(false);
+    expect(can(undefined, "project:update")).toBe(false);
+  });
+});

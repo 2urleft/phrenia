@@ -44,3 +44,51 @@ export const NAV_TABS = [
   "activity", "integrations", "members", "settings",
 ] as const;
 export type NavTab = (typeof NAV_TABS)[number];
+
+// ---------- Step 1: accounts, projects ----------
+export const ProjectStatus = z.enum(["active", "archived"]);
+export type ProjectStatus = z.infer<typeof ProjectStatus>;
+
+export const SignUpInput = z.object({
+  name: z.string().trim().min(1, "Enter your name").max(80),
+  email: z.string().trim().email("Enter a valid email address"),
+  password: z.string().min(8, "Use at least 8 characters").max(128),
+});
+export type SignUpInput = z.infer<typeof SignUpInput>;
+
+export const CreateProject = z.object({
+  name: z.string().trim().min(1, "Give the project a name").max(80, "Use 80 characters or fewer"),
+  description: z.string().trim().max(500, "Use 500 characters or fewer").default(""),
+});
+export type CreateProject = z.infer<typeof CreateProject>;
+
+export const UpdateProject = z
+  .object({
+    name: z.string().trim().min(1).max(80).optional(),
+    description: z.string().trim().max(500).optional(),
+    status: ProjectStatus.optional(),
+  })
+  .refine((v) => Object.keys(v).length > 0, "Nothing to update");
+export type UpdateProject = z.infer<typeof UpdateProject>;
+
+export const ProjectDto = z.object({
+  id: z.string(),
+  workspaceId: z.string(),
+  name: z.string(),
+  description: z.string(),
+  status: ProjectStatus,
+  role: Role,
+  version: z.number().int(),
+  createdAt: z.string(),
+  updatedAt: z.string(),
+});
+export type ProjectDto = z.infer<typeof ProjectDto>;
+
+export const MeDto = z.object({ user: z.object({ id: z.string(), name: z.string(), email: z.string() }) });
+export type MeDto = z.infer<typeof MeDto>;
+
+export const ConfigDto = z.object({ googleEnabled: z.boolean() });
+export type ConfigDto = z.infer<typeof ConfigDto>;
+
+export const ProblemDto = z.object({ title: z.string(), status: z.number(), detail: z.string().optional() });
+export type ProblemDto = z.infer<typeof ProblemDto>;
