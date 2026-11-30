@@ -5,6 +5,8 @@ import { authCall } from "./api";
 import { tabFromHash } from "./nav";
 import { QuickAddProject } from "./ProjectForms";
 import SettingsPage from "./SettingsPage";
+import TimelinePage from "./TimelinePage";
+import MergePage from "./MergePage";
 import { useProjects } from "./queries";
 
 const STORE = "phrenia.projectId";
@@ -14,9 +16,15 @@ export default function Shell({ me }: { me: MeDto }) {
   const projects = useProjects(true);
   const [tab, setTab] = useState<NavTab>(() => tabFromHash(window.location.hash));
   const [pickedId, setPickedId] = useState<string | null>(() => localStorage.getItem(STORE));
+  const [mergeRoute, setMergeRoute] = useState<RegExpMatchArray | null>(() =>
+    window.location.hash.match(/^#\/merge\/([^/]+)\/([^/]+)/),
+  );
 
   useEffect(() => {
-    const onHash = () => setTab(tabFromHash(window.location.hash));
+    const onHash = () => {
+      setTab(tabFromHash(window.location.hash));
+      setMergeRoute(window.location.hash.match(/^#\/merge\/([^/]+)\/([^/]+)/));
+    };
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
   }, []);
@@ -53,6 +61,11 @@ export default function Shell({ me }: { me: MeDto }) {
             <p className="dim" style={{ margin: "4px 0 22px" }}>start with a project. everything else in phrenia lives inside one.</p>
             <QuickAddProject id="first-project" label="first project" placeholder="name your first project and hit enter... (e.g. term project)" hint="you can add more later in settings, under projects." onCreated={(p) => pick(p.id)} />
           </>
+        ) : mergeRoute ? (
+          <>
+            <h1 className="sr-only">merge</h1>
+            <MergePage project={current} sourceId={mergeRoute[1]!} targetId={mergeRoute[2]!} />
+          </>
         ) : tab === "settings" ? (
           <>
             <h1 className="sr-only">settings</h1>
@@ -61,7 +74,7 @@ export default function Shell({ me }: { me: MeDto }) {
         ) : (
           <>
             <h1 className="sr-only">{tab}</h1>
-            <p className="dim">{current.name}: this tab arrives in a later build step.</p>
+            {tab === "timeline" ? <TimelinePage project={current} /> : <p className="dim">{current.name}: this tab arrives in a later build step.</p>}
           </>
         )}
       </main>

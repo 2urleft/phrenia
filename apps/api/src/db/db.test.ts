@@ -14,7 +14,10 @@ describe("database", () => {
   it("creates every table through migrations", async () => {
     const r = await h.db.execute(sql`select table_name from information_schema.tables where table_schema = 'public' order by 1`);
     const names = (r.rows as { table_name: string }[]).map((x) => x.table_name);
-    expect(names).toEqual(expect.arrayContaining(["user", "session", "account", "verification", "workspaces", "workspace_members", "projects"]));
+    expect(names).toEqual(expect.arrayContaining([
+      "user", "session", "account", "verification", "workspaces", "workspace_members", "projects",
+      "tasks", "task_plan_versions", "commits", "branches",
+    ]));
   });
   it("applying migrations a second time changes nothing", async () => {
     const client = new PGlite();

@@ -41,4 +41,23 @@ All preset tags must be confirmed with `ollama pull` in step 0. LM Studio and si
 
 ## Not built yet
 
-Members and invites (step 6), plan versions and commits (step 3), tasks, and everything else in the spec.
+Members and invites (step 6), merge UI (step 4), Kanban and task status (step 5), and later backlog/sprint features.
+
+## Step 3 decisions
+
+- Tasks store identity only. Branch plans reference immutable task-plan-version rows.
+- A commit stores the complete task-to-plan-version map for the branch and an immutable change summary.
+- A branch points to an immutable base commit and a compare-and-swap head commit.
+- Project creation creates `main` and its empty `start` commit transactionally. Older projects receive `main` on first planning read.
+- Branch and task ids from projects the user cannot access return 404.
+- Branch commits require one of owner/editor; viewers may read and outsiders receive 404.
+- A stale branch head returns 412 with `currentHeadCommitId`; stale saves keep the browser editor open.
+- Timeline rendering is branch-by-branch. The server, not the browser, decides the net commit and plan fields.
+
+## Step 4 decisions
+
+- Merge preview uses the planning engine's merge-base and three-way merge result.
+- Merge writes one immutable commit with `[target head, source head]` parents.
+- The target branch head moves by compare-and-swap inside the merge transaction.
+- The source branch is marked `merged`; task execution, status, Pomodoro and evidence remain project-level and unchanged.
+- The merge button stays disabled until every field and edit-versus-delete conflict has a resolution.

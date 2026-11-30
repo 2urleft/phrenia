@@ -2,7 +2,7 @@
 
 Branchable planning for students and small teams: plan on one timeline, branch to try other plans, merge the one you choose, and keep what really happened (status, Pomodoro, evidence) separate from the plan.
 
-Current build: **step 2, planning engine** (on top of step 1: accounts, projects, navigation shell). See `docs/ARCHITECTURE.md` for how the pieces fit, `docs/ENGINE.md` for the merge rules and test scenarios, and `docs/QA-STEP-2.md` for the checklist.
+Current build: **step 4** (merge API and compare screen), on top of steps 1 and 2 (accounts, projects, planning engine). Work is split between GitHub Copilot (builder), Claude (design and review) and the product owner (QA): read `docs/WORKFLOW.md`, then `docs/STEP-3-CONTINUE.md`. See `docs/ARCHITECTURE.md` for how the pieces fit, `docs/ENGINE.md` for the merge rules and test scenarios, and `docs/QA-STEP-2.md` for the checklist.
 
 ## Requirements (Windows)
 
@@ -17,6 +17,7 @@ pnpm install     # first time only
 pnpm typecheck   # TypeScript checks for every package
 pnpm test        # all automated tests (the first database test takes about 5 seconds)
 pnpm build       # builds the web app into apps/web/dist
+pnpm --filter @phrenia/web test:e2e # Firefox Timeline branch/edit/accessibility scenario
 pnpm scenario exam-week          # runs a merge on a scenario file and prints what happens (see docs/ENGINE.md)
 pnpm dev         # API on http://localhost:8787, web app on http://localhost:5173
 pnpm --filter @phrenia/api db:generate   # after changing apps/api/src/db/schema.ts, makes a new migration
@@ -48,3 +49,7 @@ In development the database is a folder (`apps/api/.pglite`) that keeps your acc
 ## Updating from a new zip
 
 Extract every new zip into a **new, empty folder**. Extracting over an older version keeps files that were deleted in the newer one, which can break `pnpm typecheck`. To keep your development accounts, copy the old `apps/api/.pglite` folder into the new one.
+
+## Working with GitHub Copilot
+
+`.github/copilot-instructions.md` tells Copilot its role and rules. `docs/WORKFLOW.md` explains who does what, `docs/MOCKUP-MAP.md` maps the mockup boards (static copies in `docs/mockup/`) to build steps, and `docs/STEP-3-CONTINUE.md` is the exact state of the current step. Export the development spec into `docs/spec/development-spec.md` (see `docs/spec/README.md`).

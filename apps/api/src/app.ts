@@ -1,20 +1,21 @@
 import { and, desc, eq, inArray } from "drizzle-orm";
-import { Hono, type Context } from "hono";
+import { Hono } from "hono";
 import { LOCAL_MODEL_PRESETS } from "@phrenia/ai-core";
 import { CreateProject, UpdateProject, defaultAiPermissions, type ProjectDto, type Role } from "@phrenia/shared";
 import type { Auth } from "./auth";
 import { trustedOrigins } from "./auth";
 import { can, type Action } from "./authz";
+import { loadProject } from "./access";
 import type { Config } from "./config";
 import type { Db } from "./db";
 import { projects, workspaceMembers, workspaces } from "./db/schema";
 import { uuidv7 } from "./ids";
+import { problem } from "./http";
+import { ensureMainBranch } from "./planning";
+import { registerPlanningRoutes } from "./routes-planning";
 
 interface Deps { db: Db; auth: Auth; config: Config }
 type Env = { Variables: { user: { id: string; name: string; email: string } } };
-
-const problem = (c: Context, status: 400 | 401 | 403 | 404 | 412 | 428, title: string, detail?: string, extra: object = {}) =>
-  c.body(JSON.stringify({ title, status, detail, ...extra }), status, { "content-type": "application/problem+json" });
 
 export function createApp({ db, auth, config }: Deps) {
   const app = new Hono<Env>();
@@ -55,17 +56,6 @@ export function createApp({ db, auth, config }: Deps) {
     version: p.version, createdAt: p.createdAt.toISOString(), updatedAt: p.updatedAt.toISOString(),
   });
 
-  /** Loads a project only if the user belongs to its workspace. Others get 404, so ids reveal nothing. */
-  async function loadProject(userId: string, projectId: string) {
-    const rows = await db
-      .select({ project: projects, role: workspaceMembers.role })
-      .from(projects)
-      .innerJoin(workspaceMembers, and(eq(workspaceMembers.workspaceId, projects.workspaceId), eq(workspaceMembers.userId, userId)))
-      .where(eq(projects.id, projectId))
-      .limit(1);
-    return rows[0];
-  }
-
   app.get("/api/v1/projects", async (c) => {
     const user = c.get("user");
     const status = c.req.query("status") ?? "active";
@@ -83,26 +73,33 @@ export function createApp({ db, auth, config }: Deps) {
     const parsed = CreateProject.safeParse(await c.req.json().catch(() => null));
     if (!parsed.success) return problem(c, 400, "Invalid project", parsed.error.issues[0]?.message);
 
-    // First project: create the person's own workspace and make them its owner.
-    let [own] = await db.select().from(workspaces).where(eq(workspaces.ownerId, user.id)).limit(1);
-    if (!own) {
-      const id = uuidv7();
-      [own] = await db.insert(workspaces).values({ id, name: `${user.name}'s workspace`, ownerId: user.id }).returning();
-      await db.insert(workspaceMembers).values({ workspaceId: id, userId: user.id, role: "owner" });
-    }
     if (!can("owner", "project:create")) return problem(c, 403, "Not allowed");
-    const [created] = await db.insert(projects).values({ id: uuidv7(), workspaceId: own!.id, name: parsed.data.name, description: parsed.data.description, createdBy: user.id }).returning();
+    const created = await db.transaction(async (tx) => {
+      // First project: create the person's own workspace and make them its owner.
+      let [own] = await tx.select().from(workspaces).where(eq(workspaces.ownerId, user.id)).limit(1);
+      if (!own) {
+        const id = uuidv7();
+        [own] = await tx.insert(workspaces).values({ id, name: `${user.name}'s workspace`, ownerId: user.id }).returning();
+        await tx.insert(workspaceMembers).values({ workspaceId: id, userId: user.id, role: "owner" });
+      }
+      const [project] = await tx.insert(projects).values({
+        id: uuidv7(), workspaceId: own!.id, name: parsed.data.name,
+        description: parsed.data.description, createdBy: user.id,
+      }).returning();
+      await ensureMainBranch(tx, project!.id, user.id);
+      return project!;
+    });
     return c.json(toDto(created!, "owner"), 201, { etag: `"${created!.version}"` });
   });
 
   app.get("/api/v1/projects/:id", async (c) => {
-    const found = await loadProject(c.get("user").id, c.req.param("id"));
+    const found = await loadProject(db, c.get("user").id, c.req.param("id"));
     if (!found || !can(found.role as Role, "project:read")) return problem(c, 404, "Project not found");
     return c.json(toDto(found.project, found.role as Role), 200, { etag: `"${found.project.version}"` });
   });
 
   app.patch("/api/v1/projects/:id", async (c) => {
-    const found = await loadProject(c.get("user").id, c.req.param("id"));
+    const found = await loadProject(db, c.get("user").id, c.req.param("id"));
     if (!found) return problem(c, 404, "Project not found");
     const role = found.role as Role;
 
@@ -119,11 +116,12 @@ export function createApp({ db, auth, config }: Deps) {
       .returning();
     if (!updated) {
       // Someone changed it first. Return the current copy so the client can reload or resolve.
-      const current = await loadProject(c.get("user").id, found.project.id);
+      const current = await loadProject(db, c.get("user").id, found.project.id);
       return problem(c, 412, "Changed by someone else", "Reload and try again", { current: current ? toDto(current.project, role) : null });
     }
     return c.json(toDto(updated, role), 200, { etag: `"${updated.version}"` });
   });
 
+  registerPlanningRoutes(app, db);
   return app;
 }

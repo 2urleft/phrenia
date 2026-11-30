@@ -17,4 +17,18 @@ describe("can", () => {
     expect(can(null, "project:read")).toBe(false);
     expect(can(undefined, "project:update")).toBe(false);
   });
+  it("allows owners and editors to edit plans and branches, but not viewers", () => {
+    for (const role of ["owner", "editor"] as const) {
+      expect(can(role, "plan:read")).toBe(true);
+      expect(can(role, "plan:edit")).toBe(true);
+      expect(can(role, "branch:create")).toBe(true);
+      expect(can(role, "branch:update")).toBe(true);
+    }
+    expect(can("viewer", "plan:read")).toBe(true);
+    expect(can("viewer", "plan:edit")).toBe(false);
+    expect(can("viewer", "branch:create")).toBe(false);
+    expect(can("owner", "merge:apply")).toBe(true);
+    expect(can("editor", "merge:apply")).toBe(true);
+    expect(can("viewer", "merge:apply")).toBe(false);
+  });
 });
